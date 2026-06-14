@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>EVA AIR 智慧調度、大數據班表與全功能座艙劃位系統 v14.2</title>
+    <style>
+        * { box-sizing: border-box; }
+        :root {
+            --bg-color: #080d16;
+            --panel-bg: #111a2e;
+            --text-color: #e2e8f0;
+            --accent-blue: #38bdf8;
+            --accent-green: #4ade80;
+            --accent-red: #f87171;
+            --accent-yellow: #facc15;
+            --border-color: #1e293b;
+        }
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0; padding: 0;
+        }
+        .navbar {
+            background-color: #030712;
+            display: table; width: 100%;
+            border-bottom: 2px solid var(--border-color);
+            padding: 0 20px;
+        }
+        .nav-container { display: table-row; }
+        .nav-brand {
+            display: table-cell; font-size: 20px; font-weight: bold;
+            color: var(--accent-green); vertical-align: middle; padding: 20px 0; width: 350px;
+        }
+        .nav-tabs { display: table-cell; vertical-align: middle; text-align: right; }
+        .nav-btn {
+            background: none; border: none; color: #94a3b8;
+            padding: 22px 25px; font-size: 15px; cursor: pointer;
+            transition: all 0.3s; border-bottom: 3px solid transparent; display: inline-block;
+        }
+        .nav-btn:hover { color: #fff; background-color: rgba(255,255,255,0.02); }
+        .nav-btn.active {
+            color: var(--accent-blue); border-bottom: 3px solid var(--accent-blue);
+            background-color: rgba(56, 189, 248, 0.1);
+        }
+        .container { padding: 25px; max-width: 1700px; margin: auto; }
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* FIDS 看板樣式 */
+        .fids-header {
+            background: linear-gradient(90deg, #020617, #0f172a);
+            padding: 20px 30px; border-radius: 8px; margin-bottom: 15px;
+            border-left: 5px solid var(--accent-yellow); box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+            display: table; width: 100%;
+        }
+        .fids-header-row { display: table-row; }
+        .fids-title {
+            display: table-cell; font-size: 25px; font-weight: 800;
+            letter-spacing: 2px; color: var(--accent-yellow); text-shadow: 0 0 10px rgba(250,204,21,0.3);
+            vertical-align: middle;
+        }
+        .fids-clock-container { display: table-cell; text-align: right; vertical-align: middle; }
+        .fids-clock {
+            font-family: monospace; font-size: 26px; color: #fff; background: #000;
+            padding: 5px 15px; border-radius: 4px; border: 1px solid var(--border-color); display: inline-block;
+        }
+        
+        /* FIDS 航班獨立查詢欄位結構 */
+        .fids-search-container {
+            display: flex; gap: 10px; margin-bottom: 15px; background-color: var(--panel-bg);
+            padding: 12px 20px; border-radius: 6px; border: 1px solid var(--border-color);
+        }
+        .fids-search-input {
+            width: 100%; background-color: #070c14; border: 1px solid #334e77;
+            color: #fff; padding: 10px 15px; border-radius: 4px; font-size: 15px;
+        }
+        .fids-search-input:focus { border-color: var(--accent-blue); outline: none; }
+
+        .marquee-box {
+            background-color: #020617; border: 1px solid var(--accent-blue);
+            border-radius: 4px; padding: 10px 20px; margin-bottom: 20px; overflow: hidden; white-space: nowrap;
+        }
+        .marquee-content {
+            display: inline-block; padding-left: 100%; animation: marquee-speed 22s linear infinite;
+            color: var(--accent-yellow); font-weight: bold; font-size: 16px; letter-spacing: 1px;
+        }
+        @keyframes marquee-speed { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-100%, 0, 0); } }
+        
+        /* 大數據看板與外殼 */
+        .fids-table-wrapper { max-height: 600px; overflow-y: auto; border: 3px solid #000; }
+        .fids-table { width: 100%; border-collapse: collapse; background-color: #020617; }
+        .fids-table th {
+            background-color: #0f172a; color: #94a3b8; font-size: 15px; padding: 15px; text-align: left;
+            border-bottom: 2px solid var(--border-color); position: sticky; top: 0; z-index: 5;
+        }
+        .fids-table td { padding: 14px 16px; border-bottom: 1px solid #1e293b; font-size: 18px; font-family: monospace, sans-serif; font-weight: bold; }
+        
+        .status-txt { color: var(--accent-green); }
+        .status-highlight { color: var(--accent-yellow); }
+        .status-alert { color: var(--accent-red); }
+        .status-normal { color: #94a3b8; }
+
+        /* 後台雙欄 layout */
+        .layout-table { width: 100%; border-collapse: collapse; }
+        .layout-cell-left { width: 62%; vertical-align: top; padding-right: 20px; }
+        .layout-cell-right { width: 38%; vertical-align: top; }
+        
+        .admin-card {
+            background-color: var(--panel-bg); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); margin-bottom: 22px;
+        }
+        .card-title {
+            font-size: 17px; color: var(--accent-blue); margin-top: 0; margin-bottom: 15px;
+            border-left: 4px solid var(--accent-blue); padding-left: 10px; font-weight: bold;
+        }
+        
+        input, select {
+            width: 100%; background-color: #070c14; border: 1px solid var(--border-color);
+            color: #fff; padding: 9px; border-radius: 4px; font-size: 13px;
+        }
+        input:focus, select:focus { border-color: var(--accent-blue); outline: none; }
+        
+        .terminal-box {
+            background-color: #020617; border: 1px solid #334e77; font-family: monospace;
+            padding: 12px; border-radius: 4px; color: #4ade80; max-height: 140px; overflow-y: auto;
+        }
+        .terminal-input-row { display: table; width: 100%; margin-top: 5px; }
+        .terminal-prompt { display: table-cell; width: 20px; color: var(--accent-blue); font-weight: bold; }
+        .terminal-input-cell { display: table-cell; }
+        .terminal-input { width: 100%; background: transparent; border: none; color: #fff; font-family: monospace; font-size: 15px; }
+        .terminal-input:focus { outline: none; }
+
+        /* 後台表格、搜尋、分頁 */
+        .search-bar-row { display: flex; gap: 10px; margin-bottom: 12px; }
+        .data-table-container { max-height: 350px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 4px; }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td { border: 1px solid var(--border-color); padding: 10px; font-size: 13px; text-align: left; }
+        .data-table th { background-color: #0b1324; color: #94a3b8; position: sticky; top: 0; z-index: 10; }
+        .data-table tbody tr { cursor: pointer; transition: background-color 0.2s; }
+        .data-table tbody tr:hover { background-color: rgba(56, 189, 248, 0.08); }
+        .data-table tr.selected-flight-row { background-color: rgba(56, 189, 248, 0.15); border-left: 3px solid var(--accent-blue); }
+        .data-table tr.locked-row { background-color: rgba(248, 113, 113, 0.04); color: #94a3b8; }
+        .data-table tr.locked-row.selected-flight-row { background-color: rgba(248, 113, 113, 0.12); }
+        .data-table tr.force-unlocked-row { background-color: rgba(74, 222, 128, 0.04); }
+        
+        .pagination-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; }
+        .page-btn { background: #1e293b; border: 1px solid var(--border-color); color: #fff; padding: 5px 12px; border-radius: 4px; cursor: pointer; }
+        .page-btn:hover { background: var(--accent-blue); color: #000; }
+        .page-btn:disabled { background: #070c14; color: #475569; cursor: not-allowed; }
+
+        /* 互動艙位 */
+        .seat-map-container { display: block; margin-top: 15px; background: #070c14; padding: 15px; border-radius: 6px; border: 1px solid var(--border-color); }
+        .cabin-section { margin-bottom: 15px; }
+        .cabin-title { font-size: 12px; color: var(--accent-yellow); font-weight: bold; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .seat-grid { display: table; margin: 0 auto; border-spacing: 5px; }
+        .seat-row { display: table-row; }
+        .seat-cell { display: table-cell; width: 30px; height: 30px; text-align: center; vertical-align: middle; font-size: 10px; font-weight: bold; border-radius: 4px; cursor: pointer; user-select: none; }
+        .seat-aisle { display: table-cell; width: 15px; }
+        
+        .seat-royal { background-color: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f6; }
+        .seat-premium { background-color: #14532d; color: #86efac; border: 1px solid #22c55e; }
+        .seat-economy { background-color: #334155; color: #cbd5e1; border: 1px solid #64748b; }
+        .seat-occupied { background-color: #ef4444 !important; color: #fff !important; border: 1px solid #dc2626 !important; }
+        
+        /* 通知優化 */
+        .alert-toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; width: 360px; }
+        .toast {
+            background-color: #0f172a; border-left: 4px solid var(--accent-yellow); color: #fff;
+            padding: 15px; margin-bottom: 10px; border-radius: 4px; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            font-size: 13px; border: 1px solid var(--border-color); animation: slideInRight 0.3s ease-out;
+        }
+        .toast.toast-error { border-left-color: var(--accent-red); }
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <!-- 右下角通知置放容器 -->
+    <div id="toast-container" class="alert-toast-container"></div>
+
+    <div class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">✈️ EVA AIR 大數據智慧調度中心 v14.2</div>
+            <div class="nav-tabs">
+                <button class="nav-btn active" onclick="switchPage('fids-page', event)">📺 機場大螢幕看板 (FIDS)</button>
+                <button class="nav-btn" onclick="switchPage('admin-page', event)">⚙️ 後台決策與智慧劃位</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 頁面 1: 機場大螢幕 -->
+        <div id="fids-page" class="page active">
+            <div class="fids-header">
+                <div class="fids-header-row">
+                    <div class="fids-title">TAOYUAN INTERNATIONAL AIRPORT - DEPARTURES</div>
+                    <div class="fids-clock-container">
+                        <div style="font-size: 12px; color: #94a3b8; margin-bottom: 4px;">虛擬運作時間 (1秒 = 1分鐘)</div>
+                        <div class="fids-clock" id="live-clock">07:00</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="fids-search-container">
+                <input type="text" id="fids-search-input" class="fids-search-input" placeholder="🔍 輸入航班號或目的地城市搜尋大螢幕班機 (例如輸入：BR106 或 FUK)..." oninput="renderFIDS()">
+            </div>
+            
+            <div class="marquee-box">
+                <div class="marquee-content" id="marquee-text">系統即時公告：當前全數航班正常運作中。</div>
+            </div>
+            
+            <div class="fids-table-wrapper">
+                <table class="fids-table">
+                    <thead>
+                        <tr>
+                            <th>航班號 (FLIGHT)</th>
+                            <th>出發地 (DEPARTURE)</th>
+                            <th>目的地 (DESTINATION)</th>
+                            <th>預計起飛 (ESTIMATED)</th>
+                            <th>目前狀態 (REMARKS)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fids-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 頁面 2: 後台管理主面板 -->
+        <div id="admin-page" class="page">
+            <table class="layout-table">
+                <tr>
+                    <td class="layout-cell-left">
+                        <div class="admin-card">
+                            <div class="card-title">⌨️ 核心決策指令欄 (Terminal)</div>
+                            <div class="terminal-box" id="terminal-logs">--- 系統就緒，支援指令：time to xx:xx | rainy xx min | windy xx min | clear (全線復原) | 航班號 on time ---</div>
+                            <div class="terminal-input-row">
+                                <div class="terminal-prompt">&gt;</div>
+                                <div class="terminal-input-cell">
+                                    <input type="text" id="terminal-cmd" class="terminal-input" placeholder="輸入指令如 rainy 30 min，大雨解除恢復時間請直接輸入 clear..." onkeydown="handleCommand(event)">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="admin-card">
+                            <div class="card-title">📦 391架次大數據航線管理與排班調度</div>
+                            <div class="search-bar-row">
+                                <input type="text" id="admin-search-input" placeholder="🔍 輸入航班號或城市篩選後台航班 (如：BR106 或 FUK)..." oninput="handleAdminSearch()">
+                            </div>
+                            <div class="data-table-container">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>航班號</th>
+                                            <th>航線</th>
+                                            <th>原定時間</th>
+                                            <th>正機長選配</th>
+                                            <th>副機長選配</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="admin-flight-tbody"></tbody>
+                                </table>
+                            </div>
+                            <div class="pagination-row">
+                                <button class="page-btn" id="btn-prev-page" onclick="changeAdminPage(-1)">◀ 上一頁</button>
+                                <span id="admin-page-info" style="color:#94a3b8;">第 1 / 1 頁</span>
+                                <button class="page-btn" id="btn-next-page" onclick="changeAdminPage(1)">下一頁 ▶</button>
+                            </div>
+                        </div>
+
+                        <div class="admin-card">
+                            <div class="card-title">⚖️ 安全載重平衡 (Weight & Balance) 驗算安全模組</div>
+                            <div style="display: table; width: 100%; margin-bottom: 12px;">
+                                <div style="display: table-row;">
+                                    <div style="display: table-cell; width: 33%; padding-right: 10px;">
+                                        <label style="font-size:12px; color:#94a3b8;">選擇驗算航班</label>
+                                        <select id="wb-flight-select" onchange="syncSelectedFlightFromDropdown('wb')"></select>
+                                    </div>
+                                    <div style="display: table-cell; width: 33%; padding-right: 10px;">
+                                        <label style="font-size:12px; color:#94a3b8;">劃位總人數 (連動計算)</label>
+                                        <input type="number" id="wb-passengers" readonly style="background-color:#1e293b; color:#94a3b8;">
+                                    </div>
+                                    <div style="display: table-cell; width: 34%;">
+                                        <label style="font-size:12px; color:#94a3b8;">貨艙與郵件載重 (噸/Tons)</label>
+                                        <input type="number" id="wb-cargo" value="15.2" step="0.1" oninput="calculateWeightBalance()">
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="background-color: #070c14; padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); font-size:13px;">
+                                <p style="margin: 4px 0;">基本空機重 (OEW): 135.0 噸 | 航油配載 (Fuel): 65.0 噸</p>
+                                <p style="margin: 4px 0;">當前起飛總重 (TOGW): <span id="wb-togw" style="font-family: monospace; font-weight:bold;">0.0</span> 噸 (最大限制：247.2 噸)</p>
+                                <p style="margin: 4px 0;">重心位置外緣 (MAC%): <span id="wb-mac" style="font-family: monospace; font-weight:bold;">0.0%</span> (安全範圍：15.0% - 32.0%)</p>
+                                <p style="margin: 4px 0;">安全合規判定: <span id="wb-status-label">計算中...</span></p>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td class="layout-cell-right">
+                        <div class="admin-card">
+                            <div class="card-title">💺 智慧座艙互動動態劃位系統</div>
+                            <div style="margin-bottom: 10px;">
+                                <label style="font-size:12px; color:#94a3b8;">目前劃位操縱航班</label>
+                                <select id="seat-flight-select" onchange="syncSelectedFlightFromDropdown('seat')"></select>
+                            </div>
+                            
+                            <div style="display:table; width:100%; font-size:11px; text-align:center; margin-bottom:12px; background:#070c14; padding:8px; border-radius:4px;">
+                                <div style="display:table-row;">
+                                    <div style="display:table-cell;"><span style="display:inline-block; width:12px; height:12px; background:#1e3a8a; border-radius:2px; vertical-align:middle;"></span> 皇璽桂冠</div>
+                                    <div style="display:table-cell;"><span style="display:inline-block; width:12px; height:12px; background:#14532d; border-radius:2px; vertical-align:middle;"></span> 豪華經濟</div>
+                                    <div style="display:table-cell;"><span style="display:inline-block; width:12px; height:12px; background:#334155; border-radius:2px; vertical-align:middle;"></span> 經濟艙</div>
+                                    <div style="display:table-cell;"><span style="display:inline-block; width:12px; height:12px; background:#ef4444; border-radius:2px; vertical-align:middle;"></span> 已選座位</div>
+                                </div>
+                            </div>
+                            <div style="font-size:13px; font-weight:bold; color:var(--accent-blue); margin-bottom:5px;">
+                                劃位統計：<span id="cabin-stats-text">0 / 46 席</span>
+                            </div>
+                            <div class="seat-map-container" id="cabin-map-render"></div>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let currentHour = 7;
+        let currentMinute = 0;
+        let activeSelectedFlightNo = "BR106"; 
+        
+        let weatherMarqueeOverride = "";
+        let weatherDelayMinsGlobal = 0; 
+        let forceUnlockedFlights = {};
+
+        // 後台狀態
+        let adminCurrentPage = 1;
+        const adminPageSize = 15;
+        let adminFilteredFlights = [];
+
+        const captainsList = Array.from({length: 50}, (_, i) => `Capt. ${["Jerry Chen","David Chang","Thomas Wright","John Wu","Robert Miller","Hank Wang","Mark Lai","Sarah Jenkins","Tony Kuo","Alan Yang"][i%10]} (#${1001+i})`);
+        const fosList = Array.from({length: 50}, (_, i) => `F/O ${["Kevin Lin","Emily Liu","Eric Huang","Iris Hsieh","James Wilson","Ryan Tsai","Gary Xu","Sean Tseng","Grace Cheng","Ivan Yeh"][i%10]} (#${2001+i})`);
+
+        let flights = [];
+        const targetDestinations = ["FUK", "BKK", "NRT", "HKG", "LAX", "SFO", "SGN", "SIN", "PEK", "BNE", "DPS", "KIX", "ICN", "CDG", "LHR", "AMS"];
+
+        let seedFlights = [
+            {"flight_no": "BR106", "dep": "TPE", "arr": "FUK", "time": "08:10"},
+            {"flight_no": "BR67",  "dep": "TPE", "arr": "BKK", "time": "08:35"},
+            {"flight_no": "BR198", "dep": "TPE", "arr": "NRT", "time": "08:50"},
+            {"flight_no": "BR851", "dep": "TPE", "arr": "HKG", "time": "09:15"},
+            {"flight_no": "BR255", "dep": "TPE", "arr": "DPS", "time": "10:15"},
+            {"flight_no": "BR184", "dep": "TPE", "arr": "NRT", "time": "11:05"},
+            {"flight_no": "BR6",   "dep": "TPE", "arr": "LAX", "time": "11:20"},
+            {"flight_no": "BR8",   "dep": "TPE", "arr": "SFO", "time": "11:30"},
+            {"flight_no": "BR395", "dep": "TPE", "arr": "SGN", "time": "13:45"},
+            {"flight_no": "BR226", "dep": "TPE", "arr": "SIN", "time": "14:10"},
+            {"flight_no": "BR212", "dep": "TPE", "arr": "BKK", "time": "14:40"},
+            {"flight_no": "BR716", "dep": "TPE", "arr": "PEK", "time": "16:20"},
+            {"flight_no": "BR12",  "dep": "TPE", "arr": "LAX", "time": "19:20"},
+            {"flight_no": "BR28",  "dep": "TPE", "arr": "SFO", "time": "23:30"},
+            {"flight_no": "BR315", "dep": "TPE", "arr": "BNE", "time": "23:55"}
+        ];
+
+        seedFlights.forEach((sf) => {
+            flights.push({
+                ...sf,
+                "delay_mins": 0, "has_manual_delay": false,
+                "captain_idx": -1, "fo_idx": -1,
+                "cargo": parseFloat((10 + Math.random() * 15).toFixed(1)), "seats": {}
+            });
+        });
+
+        let existingNos = new Set(seedFlights.map(s => s.flight_no));
+        let totalNeeded = 391;
+        let idCounter = 10;
+
+        while(flights.length < totalNeeded) {
+            idCounter += (1 + Math.floor(Math.random() * 7));
+            let fNoStr = `BR${idCounter}`;
+            if(existingNos.has(fNoStr)) continue;
+            
+            let randHour = Math.floor(Math.random() * 24);
+            let randMin = Math.floor(Math.random() * 12) * 5; 
+            let timeStr = `${String(randHour).padStart(2,'0')}:${String(randMin).padStart(2,'0')}`;
+            let dest = targetDestinations[Math.floor(Math.random() * targetDestinations.length)];
+
+            flights.push({
+                "flight_no": fNoStr, "dep": "TPE", "arr": dest, "time": timeStr,
+                "delay_mins": 0, "has_manual_delay": false,
+                "captain_idx": -1, "fo_idx": -1,
+                "cargo": parseFloat((8 + Math.random() * 18).toFixed(1)), "seats": {}
+            });
+            existingNos.add(fNoStr);
+        }
+
+        flights.sort((a,b) => a.time.localeCompare(b.time));
+
+        flights.forEach(f => {
+            let preloadCount = 12;
+            let seatLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
+            let count = 0;
+            while(count < preloadCount) {
+                let row = 1 + Math.floor(Math.random() * 10);
+                let col = seatLetters[Math.floor(Math.random() * seatLetters.length)];
+                let seatId = `${row}${col}`;
+                if(!f.seats[seatId]) { f.seats[seatId] = true; count++; }
+            }
+        });
+
+        let alerted2Hours = {};
+        let locked10Mins = {};
+
+        setInterval(() => {
+            currentMinute++;
+            if (currentMinute >= 60) { currentMinute = 0; currentHour++; if (currentHour >= 24) currentHour = 0; }
+            updateClockDisplay();
+            autoCheckFlightRules();
+        }, 1000);
+
+        function updateClockDisplay() {
+            document.getElementById('live-clock').innerText = `${String(currentHour).padStart(2, '0')}:${String(currentMinute).padStart(2, '0')}`;
+        }
+
+        function showToast(message, isError = false) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${isError ? 'toast-error' : ''}`;
+            toast.innerHTML = `🔔 <b>安全防護通報</b><br>${message}`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 4000);
+        }
+
+        function autoCheckFlightRules() {
+            let curTotal = currentHour * 60 + currentMinute;
+            let shouldRefreshAdmin = false;
+
+            flights.forEach(f => {
+                let [fHour, fMin] = f.time.split(':').map(Number);
+                let fTotal = fHour * 60 + fMin;
+                let diff = fTotal - curTotal; 
+                
+                if (diff <= 120 && diff > 118 && !alerted2Hours[f.flight_no]) {
+                    showToast(`⚠️ 航班 <b>${f.flight_no}</b> 距起飛剩 2 小時，請確認【載重平衡】。`);
+                    alerted2Hours[f.flight_no] = true;
+                }
+
+                if (diff <= 10 && diff >= -120 && !locked10Mins[f.flight_no]) {
+                    if(!forceUnlockedFlights[f.flight_no]) {
+                        showToast(`🚨 航班 <b>${f.flight_no}</b> 進入起飛前10分鐘，系統自動啟動唯讀管制。`, true);
+                        locked10Mins[f.flight_no] = true;
+                        shouldRefreshAdmin = true;
+                    }
+                }
+            });
+
+            renderFIDS();
+            if (shouldRefreshAdmin && document.getElementById('admin-page').classList.contains('active')) renderAdmin();
+        }
+
+        function switchPage(pageId, event) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            event.target.classList.add('active');
+            if(pageId === 'fids-page') renderFIDS();
+            if(pageId === 'admin-page') { initAdminFilteredData(); renderAdmin(); }
+        }
+
+        function getOccupiedCrew() {
+            let occupiedCaptains = []; let occupiedFOs = [];
+            flights.forEach(f => {
+                if (f.captain_idx !== -1) occupiedCaptains.push(f.captain_idx);
+                if (f.fo_idx !== -1) occupiedFOs.push(f.fo_idx);
+            });
+            return { occupiedCaptains, occupiedFOs };
+        }
+
+        function renderFIDS() {
+            const tbody = document.getElementById('fids-tbody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            let curTotal = currentHour * 60 + currentMinute;
+            let flightAlertTexts = [];
+            let renderedCount = 0;
+
+            const searchQuery = document.getElementById('fids-search-input').value.trim().toUpperCase();
+
+            flights.forEach(f => {
+                let [fHour, fMin] = f.time.split(':').map(Number);
+                let fTotal = fHour * 60 + fMin;
+                let diff = fTotal - curTotal; 
+
+                if (searchQuery) {
+                    if (!f.flight_no.includes(searchQuery) && !f.arr.includes(searchQuery)) return;
+                } else {
+                    if (diff < -5 || diff > 180) return; 
+                }
+
+                renderedCount++;
+                let estimatedTimeStr = f.time;
+                let statusText = "準點";
+                let statusClass = "status-txt";
+
+                let currentDelayMins = f.delay_mins;
+                let isDrenchedByRain = false;
+                if (weatherDelayMinsGlobal > 0 && !f.has_manual_delay) {
+                    currentDelayMins = weatherDelayMinsGlobal;
+                    isDrenchedByRain = true;
+                }
+
+                if ((f.has_manual_delay && f.delay_mins > 0) || isDrenchedByRain) {
+                    let totalMins = fTotal + currentDelayMins;
+                    let eh = Math.floor(totalMins / 60) % 24;
+                    let em = totalMins % 60;
+                    estimatedTimeStr = `${String(eh).padStart(2,'0')}:${String(em).padStart(2,'0')}`;
+                    
+                    if (isDrenchedByRain) {
+                        statusText = `大雨延誤 ${currentDelayMins} 分鐘`;
+                    } else {
+                        statusText = `延誤 ${currentDelayMins} 分鐘`;
+                    }
+                    statusClass = "status-alert";
+                } else {
+                    if (diff <= 180 && diff >= 30) {
+                        statusText = "準點";
+                        statusClass = "status-txt";
+                    } else if (diff < 30 && diff >= 10) {
+                        statusText = "最後登機";
+                        statusClass = "status-highlight";
+                        flightAlertTexts.push(`⏳ 航班 ${f.flight_no} 正在進行最後登機`);
+                    } else if (diff < 10 && diff >= 0) {
+                        statusText = "出發 停止登機";
+                        statusClass = "status-alert";
+                    } else if (diff < 0 && diff >= -5) {
+                        statusText = "出發 已飛";
+                        statusClass = "status-normal";
+                    }
+                }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="color:var(--accent-blue); font-size:20px;">${f.flight_no}</td>
+                    <td>${f.dep}</td> <td>${f.arr}</td>
+                    <td style="color:var(--accent-yellow);">${estimatedTimeStr}</td>
+                    <td><span class="${statusClass}">${statusText}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (renderedCount === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:40px;">📭 沒有找到符合條件的航班數據</td></tr>`;
+            }
+
+            const marqueeElement = document.getElementById('marquee-text');
+            if(marqueeElement) {
+                if (weatherMarqueeOverride) {
+                    marqueeElement.innerHTML = weatherMarqueeOverride;
+                } else if (flightAlertTexts.length > 0) {
+                    marqueeElement.innerText = "【即時航情公告】" + flightAlertTexts.join(" | ");
+                } else {
+                    marqueeElement.innerText = "系統即時公告：當前全數航班正常運作中。";
+                }
+            }
+        }
+
+        function initAdminFilteredData() {
+            const query = document.getElementById('admin-search-input').value.trim().toUpperCase();
+            if(!query) {
+                adminFilteredFlights = [...flights];
+            } else {
+                adminFilteredFlights = flights.filter(f => f.flight_no.includes(query) || f.arr.includes(query));
+            }
+        }
+
+        function handleAdminSearch() {
+            adminCurrentPage = 1;
+            initAdminFilteredData();
+            renderAdmin();
+        }
+
+        function changeAdminPage(dir) {
+            adminCurrentPage += dir;
+            renderAdmin();
+        }
+
+        function renderAdmin() {
+            const fTbody = document.getElementById('admin-flight-tbody');
+            if(!fTbody) return;
+            
+            const { occupiedCaptains, occupiedFOs } = getOccupiedCrew();
+            fTbody.innerHTML = '';
+
+            let totalFlightsCount = adminFilteredFlights.length;
+            let maxPage = Math.ceil(totalFlightsCount / adminPageSize) || 1;
+            if(adminCurrentPage > maxPage) adminCurrentPage = maxPage;
+            if(adminCurrentPage < 1) adminCurrentPage = 1;
+
+            document.getElementById('admin-page-info').innerText = `第 ${adminCurrentPage} / ${maxPage} 頁 (共 ${totalFlightsCount} 筆符合)`;
+            document.getElementById('btn-prev-page').disabled = (adminCurrentPage === 1);
+            document.getElementById('btn-next-page').disabled = (adminCurrentPage === maxPage);
+
+            let startIdx = (adminCurrentPage - 1) * adminPageSize;
+            let endIdx = Math.min(startIdx + adminPageSize, totalFlightsCount);
+            let pageData = adminFilteredFlights.slice(startIdx, endIdx);
+
+            pageData.forEach((f) => {
+                let isLocked = locked10Mins[f.flight_no] === true;
+                if(forceUnlockedFlights[f.flight_no] === true) isLocked = false; 
+                
+                const disabledAttr = isLocked ? 'disabled' : '';
+                let origIdx = flights.findIndex(fl => fl.flight_no === f.flight_no);
+
+                let optCap = `<option value="-1" ${f.captain_idx===-1?'selected':''}>-- 未指派 --</option>`;
+                optCap += captainsList.map((c, cIdx) => {
+                    let self = f.captain_idx === cIdx;
+                    let occ = occupiedCaptains.includes(cIdx);
+                    return `<option value="${cIdx}" ${self?'selected':''} ${occ && !self?'disabled':''}>${occ && !self?'[指派中] ':''}${c}</option>`;
+                }).join('');
+
+                let optFo = `<option value="-1" ${f.fo_idx===-1?'selected':''}>-- 未指派 --</option>`;
+                optFo += fosList.map((fo, fIdx) => {
+                    let self = f.fo_idx === fIdx;
+                    let occ = occupiedFOs.includes(fIdx);
+                    return `<option value="${fIdx}" ${self?'selected':''} ${occ && !self?'disabled':''}>${occ && !self?'[指派中] ':''}${fo}</option>`;
+                }).join('');
+
+                const tr = document.createElement('tr');
+                tr.setAttribute('data-flight', f.flight_no);
+                tr.onclick = function(e) { if(e.target.tagName !== 'SELECT') { selectActiveFlight(f.flight_no); } };
+
+                let classStr = "";
+                if(isLocked) classStr += "locked-row ";
+                if(forceUnlockedFlights[f.flight_no]) classStr += "force-unlocked-row ";
+                if(f.flight_no === activeSelectedFlightNo) classStr += "selected-flight-row";
+                if(classStr.trim()) tr.className = classStr.trim();
+
+                let lockStatusText = "";
+                if (isLocked) lockStatusText = " 🔒(已管制)";
+                if (forceUnlockedFlights[f.flight_no]) lockStatusText = " 🔓(手動解鎖)";
+                
+                let effectiveDelay = f.delay_mins;
+                if (weatherDelayMinsGlobal > 0 && !f.has_manual_delay) effectiveDelay = weatherDelayMinsGlobal;
+                if (effectiveDelay > 0) lockStatusText += ` (延誤 ${effectiveDelay}m)`;
+
+                tr.innerHTML = `
+                    <td><b style="color:var(--accent-blue);">${f.flight_no}</b><span style="font-size:11px; color:var(--accent-red); font-weight:bold;">${lockStatusText}</span></td>
+                    <td>${f.dep}➔${f.arr}</td> <td>${f.time}</td>
+                    <td><select ${disabledAttr} onchange="changeCaptain(${origIdx}, this.value)">${optCap}</select></td>
+                    <td><select ${disabledAttr} onchange="changeFO(${origIdx}, this.value)">${optFo}</select></td>
+                `;
+                fTbody.appendChild(tr);
+            });
+
+            let dropdownHtml = flights.map(f => `<option value="${f.flight_no}">${f.flight_no} (➔${f.arr})</option>`).join('');
+            document.getElementById('wb-flight-select').innerHTML = dropdownHtml;
+            document.getElementById('seat-flight-select').innerHTML = dropdownHtml;
+            document.getElementById('wb-flight-select').value = activeSelectedFlightNo;
+            document.getElementById('seat-flight-select').value = activeSelectedFlightNo;
+
+            loadWBCardData();
+            renderSeatMap();
+        }
+
+        function selectActiveFlight(flightNo) {
+            activeSelectedFlightNo = flightNo;
+            document.getElementById('wb-flight-select').value = flightNo;
+            document.getElementById('seat-flight-select').value = flightNo;
+            highlightSelectedRow();
+            loadWBCardData();
+            renderSeatMap();
+        }
+
+        function highlightSelectedRow() {
+            const rows = document.querySelectorAll('#admin-flight-tbody tr');
+            rows.forEach(row => {
+                if(row.getAttribute('data-flight') === activeSelectedFlightNo) {
+                    row.classList.add('selected-flight-row');
+                } else {
+                    row.classList.remove('selected-flight-row');
+                }
+            });
+        }
+
+        function syncSelectedFlightFromDropdown(source) {
+            if(source === 'wb') activeSelectedFlightNo = document.getElementById('wb-flight-select').value;
+            if(source === 'seat') activeSelectedFlightNo = document.getElementById('seat-flight-select').value;
+            highlightSelectedRow();
+            loadWBCardData();
+            renderSeatMap();
+        }
+
+        function changeCaptain(fIdx, val) { flights[fIdx].captain_idx = parseInt(val); renderAdmin(); }
+        function changeFO(fIdx, val) { flights[fIdx].fo_idx = parseInt(val); renderAdmin(); }
+
+        function renderSeatMap() {
+            const f = flights.find(fl => fl.flight_no === activeSelectedFlightNo);
+            const container = document.getElementById('cabin-map-render');
+            if(!container) return;
+            container.innerHTML = ''; if(!f) return;
+
+            let isLocked = locked10Mins[f.flight_no] === true;
+            if (forceUnlockedFlights[f.flight_no] === true) isLocked = false;
+
+            let sections = [
+                { title: "皇璽桂冠艙 (Royal Laurel Class)", rows: [1, 2], cols: [['A'],['F']], class: "seat-royal" },
+                { title: "豪華經濟艙 (Premium Economy)", rows: [3, 4, 5], cols: [['A','B'],['E','F']], class: "seat-premium" },
+                { title: "經濟艙 (Economy Class)", rows: [6, 7, 8, 9, 10], cols: [['A','B','C'],['D','E','F']], class: "seat-economy" }
+            ];
+
+            document.getElementById('cabin-stats-text').innerText = `${Object.keys(f.seats).length} / 46 席`;
+
+            sections.forEach(sec => {
+                const secDiv = document.createElement('div'); secDiv.className = 'cabin-section';
+                secDiv.innerHTML = `<div class="cabin-title">${sec.title}</div>`;
+                const grid = document.createElement('div'); grid.className = 'seat-grid';
+
+                sec.rows.forEach(r => {
+                    const rowDiv = document.createElement('div'); rowDiv.className = 'seat-row';
+                    sec.cols[0].forEach(c => {
+                        let seatId = `${r}${c}`; let isOccupied = f.seats[seatId] === true;
+                        let cell = document.createElement('div'); cell.className = `seat-cell ${isOccupied ? 'seat-occupied' : sec.class}`;
+                        cell.innerText = seatId; if(!isLocked) cell.onclick = () => toggleSeat(f.flight_no, seatId);
+                        rowDiv.appendChild(cell);
+                    });
+                    let aisle = document.createElement('div'); aisle.className = 'seat-aisle'; rowDiv.appendChild(aisle);
+                    sec.cols[1].forEach(c => {
+                        let seatId = `${r}${c}`; let isOccupied = f.seats[seatId] === true;
+                        let cell = document.createElement('div'); cell.className = `seat-cell ${isOccupied ? 'seat-occupied' : sec.class}`;
+                        cell.innerText = seatId; if(!isLocked) cell.onclick = () => toggleSeat(f.flight_no, seatId);
+                        rowDiv.appendChild(cell);
+                    });
+                    grid.appendChild(rowDiv);
+                });
+                secDiv.appendChild(grid); container.appendChild(secDiv);
+            });
+        }
+
+        function toggleSeat(flightNo, seatId) {
+            const f = flights.find(fl => fl.flight_no === flightNo);
+            let isLocked = locked10Mins[flightNo] === true;
+            if (forceUnlockedFlights[flightNo] === true) isLocked = false;
+            if(f && !isLocked) {
+                if(f.seats[seatId]) delete f.seats[seatId]; else f.seats[seatId] = true;
+                renderSeatMap(); loadWBCardData();
+            }
+        }
+
+        function loadWBCardData() {
+            const f = flights.find(fl => fl.flight_no === activeSelectedFlightNo);
+            if(f) {
+                const passInput = document.getElementById('wb-passengers');
+                const cargoInput = document.getElementById('wb-cargo');
+                if(passInput) passInput.value = Object.keys(f.seats).length;
+                if(cargoInput) cargoInput.value = f.cargo;
+                calculateWeightBalance();
+            }
+        }
+
+        function calculateWeightBalance() {
+            const passInput = document.getElementById('wb-passengers');
+            const cargoInput = document.getElementById('wb-cargo');
+            if(!passInput || !cargoInput) return;
+
+            const pax = parseInt(passInput.value) || 0;
+            const cargo = parseFloat(cargoInput.value) || 0.0;
+            const togw = 135.0 + 65.0 + ((pax * 85) / 1000) + cargo;
+            let finalMac = 22.0 + (cargo * 0.3) - (((pax * 85) / 1000) * 0.15);
+            
+            const togwEl = document.getElementById('wb-togw');
+            const macEl = document.getElementById('wb-mac');
+            const statusEl = document.getElementById('wb-status-label');
+            
+            if(togwEl) togwEl.innerText = togw.toFixed(2);
+            if(macEl) macEl.innerText = finalMac.toFixed(1) + '%';
+            if(statusEl) {
+                statusEl.innerHTML = (togw <= 247.2 && finalMac >= 15.0 && finalMac <= 32.0)
+                    ? '<span style="color:var(--accent-green); font-weight:bold;">🟢 安全合規 (PASS)</span>'
+                    : '<span style="color:var(--accent-red); font-weight:bold;">🚨 重量或重心超規 (FAIL)</span>';
+            }
+        }
+
+        function handleCommand(event) {
+            if (event.key === 'Enter') {
+                const cmdInput = document.getElementById('terminal-cmd');
+                const text = cmdInput.value.trim(); if(!text) return;
+                document.getElementById('terminal-logs').innerHTML += `<br><span style="color:#fff;">&gt; ${text}</span>`;
+                parseCommand(text); cmdInput.value = '';
+                
+                const logsBox = document.getElementById('terminal-logs');
+                if(logsBox) logsBox.scrollTop = logsBox.scrollHeight;
+            }
+        }
+
+        function parseCommand(cmd) {
+            const logs = document.getElementById('terminal-logs');
+            const trimmedCmd = cmd.toLowerCase().trim();
+
+            // 🌟 優先權第一線精準攔截
+            if (trimmedCmd === 'clear') {
+                weatherDelayMinsGlobal = 0;
+                weatherMarqueeOverride = "";
+                
+                // 強制清空所有可能被單獨下過 delay 指令的航班紀錄
+                flights.forEach(f => {
+                    f.delay_mins = 0;
+                    f.has_manual_delay = false;
+                });
+                
+                logs.innerHTML += `<br><span style="color:var(--accent-green);">☀️ [氣象調度復原] 核心指令觸發成功！全域天氣警報已全部取消，391架次航班時間全面重置回標準班表。</span>`;
+                showToast(`☀️ 氣象管制全面解除，全線班表恢復原定排班時間。`);
+                
+                initAdminFilteredData();
+                renderFIDS(); 
+                renderAdmin(); 
+                return;
+            }
+            
+            const timeToMatch = cmd.match(/^time\s+to\s+(\d+):(\d+)$/i);
+            if (timeToMatch) {
+                let h = parseInt(timeToMatch[1]); let m = parseInt(timeToMatch[2]);
+                if (!isNaN(h) && !isNaN(m) && h >= 0 && h < 24 && m >= 0 && m < 60) {
+                    currentHour = h; currentMinute = m; updateClockDisplay();
+                    logs.innerHTML += `<br>✅ 核心虛擬時間切換至：${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}。`;
+                    autoCheckFlightRules(); renderFIDS(); renderAdmin(); return;
+                }
+            }
+
+            const onTimeMatch = cmd.match(/^([a-zA-Z0-9]+)\s+on\s+time$/i);
+            if (onTimeMatch) {
+                const fNo = onTimeMatch[1].toUpperCase();
+                const f = flights.find(fl => fl.flight_no === fNo);
+                if(f) {
+                    let isLocked = locked10Mins[fNo] === true;
+                    if(forceUnlockedFlights[fNo]) isLocked = false;
+                    if(isLocked) {
+                        logs.innerHTML += `<br><span style="color:var(--accent-red);">❌ 操作遭拒：航班 ${fNo} 正處於管制狀態，請先輸入 "${fNo}" 解除安全管制。</span>`;
+                        return;
+                    }
+                    f.delay_mins = 0;
+                    f.has_manual_delay = false;
+                    logs.innerHTML += `<br>✨ 航班 <b>${fNo}</b> 成功清除獨立延誤紀錄，已恢復原定狀態。`;
+                    initAdminFilteredData(); renderFIDS(); renderAdmin(); return;
+                }
+            }
+
+            const fNoUpper = cmd.toUpperCase();
+            const targetFlight = flights.find(fl => fl.flight_no === fNoUpper);
+            if (targetFlight) {
+                forceUnlockedFlights[fNoUpper] = true; 
+                logs.innerHTML += `<br>🔓 [安全授權解鎖] 已成功解除管制航班：<b>${fNoUpper}</b> 的常規限制。`;
+                initAdminFilteredData(); renderAdmin(); return;
+            }
+
+            const rainyMatch = cmd.match(/^rainy\s+(\d+)\s*min$/i);
+            if (rainyMatch) {
+                let mins = parseInt(rainyMatch[1]);
+                weatherDelayMinsGlobal = mins; 
+                weatherMarqueeOverride = `<span style="color:var(--accent-red);">⚠️【突發氣象預警】機場現場暴雨侵襲，航班全面啟動極端氣象連動延誤 (${mins} 分鐘)</span>`;
+                logs.innerHTML += `<br>⛈️ [大雨連動] 廣播已發布！大螢幕班機已自動套用 ${mins} 分鐘氣候延誤。`;
+                renderFIDS(); renderAdmin(); return;
+            }
+
+            const windyMatch = cmd.match(/^windy\s+(\d+)\s*min$/i);
+            if (windyMatch) {
+                let mins = parseInt(windyMatch[1]);
+                weatherDelayMinsGlobal = mins; 
+                weatherMarqueeOverride = `<span style="color:var(--accent-red);">⚠️【突發氣象預警】機場現場強烈側風超標，航班全面啟動安全連動延誤 (${mins} 分鐘)</span>`;
+                logs.innerHTML += `<br>💨 [強風連動] 廣播已發布！大螢幕班機已自動套用 ${mins} 分鐘氣候延誤.`;
+                renderFIDS(); renderAdmin(); return;
+            }
+
+            const delayMatch = cmd.match(/^([a-zA-Z0-9]+)\s+delay\s+(\d+)\s*min$/i);
+            if(delayMatch) {
+                const fNo = delayMatch[1].toUpperCase(); const mins = parseInt(delayMatch[2]);
+                const f = flights.find(fl => fl.flight_no === fNo);
+                if(f) {
+                    let isLocked = locked10Mins[fNo] === true;
+                    if(forceUnlockedFlights[fNo]) isLocked = false;
+                    if(isLocked) {
+                        logs.innerHTML += `<br><span style="color:var(--accent-red);">❌ 操作遭拒：航班 ${fNo} 已受唯讀管制。</span>`;
+                        return;
+                    }
+                    f.delay_mins = mins; f.has_manual_delay = (mins > 0);
+                    logs.innerHTML += `<br>✅ 航班 ${fNo} 手動設定調度延誤 ${mins} 分鐘.`;
+                    initAdminFilteredData(); renderFIDS(); renderAdmin(); return;
+                }
+            }
+            logs.innerHTML += `<br><span style="color:var(--accent-red);">❌ 無效指令或查無此航班號，請確認語法結構。</span>`;
+        }
+
+        initAdminFilteredData();
+        renderFIDS();
+    </script>
+</body>
+</html>
